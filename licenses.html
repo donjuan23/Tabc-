@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#002868">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TABC Apps">
+<title>New Liquor License Applications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a watch list — what's new, where, who.
+   IDEA: a posted public notice board.
+   PICTURE: the dated list itself, new items flagged in red.
+   COLOUR+TYPE: Texas navy, white, red accent; Schibsted Grotesk (matches TABC Sales Finder).
+   LAYOUT: header with area picker, counts, filter, dated list, detail dialog. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1424);--ink:light-dark(#0d1b2e,#eef2f8);
+  --mute:light-dark(#5a6678,#9aa6b8);--line:light-dark(#e3e7ee,#1f2c42);
+  --navy:#002868;--red:#bf0a30;--card:light-dark(#f4f6fa,#111d33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+header{background:var(--navy);color:#fff;padding-top:max(clamp(20px,3.5vw,44px),env(safe-area-inset-top))}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{color:#c8d4ea;margin:0 0 18px;max-width:62ch}
+form{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+select,input,button{font:inherit;font-size:16px;border-radius:10px;min-height:46px}
+select,input{border:2px solid transparent;padding:0 12px;background:#fff;color:#0d1b2e}
+input:focus,select:focus,button:focus-visible{outline:3px solid #ffd23f;outline-offset:1px}
+button{border:0;padding:0 18px;font-weight:600;cursor:pointer;background:var(--red);color:#fff}
+.status{min-height:24px;margin-top:12px;color:#ffd23f;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.1}
+.stat span{color:var(--mute);font-size:14px}
+.stat.hot b{color:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tools input,.tools select{border:2px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 200px}
+.tools button{background:var(--card);color:var(--ink)}
+ol{list-style:none;padding:0;margin:0}
+li.row{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:2px 14px;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+li.row:hover{background:var(--card)}
+.dt{color:var(--mute);font-weight:600;white-space:nowrap}
+.nm{font-weight:700;overflow-wrap:anywhere}
+.new{display:inline-block;background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.meta{grid-column:2;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.empty{color:var(--mute);padding:30px 0}
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dh{background:var(--navy);color:#fff;padding:18px 20px;display:flex;gap:12px;justify-content:space-between;align-items:start}
+.dh h3{margin:0;font-size:21px;line-height:1.15}
+.dh button{background:#ffffff22;min-height:40px}
+.db{padding:12px 20px 20px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+td:first-child{color:var(--mute);width:40%}
+footer{color:var(--mute);font-size:13px}
+footer a{color:inherit}
+@media(max-width:640px){form{grid-template-columns:minmax(0,1fr) auto}form select{grid-column:1/3}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:12px}li.row{grid-template-columns:minmax(0,1fr)}.meta{grid-column:1}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>New liquor license applications</h1>
+  <p class="sub">Pending new TABC license applications (bars, restaurants, stores and more), straight from TABC's daily data. Anything filed since your last visit is marked <b>New</b>.</p>
+  <form id="f">
+    <select id="by" aria-label="Area type"><option value="city">City</option><option value="county">County</option><option value="zip">ZIP code</option></select>
+    <input id="q" value="Austin" aria-label="Area" autocomplete="off">
+    <button type="submit">Show</button>
+  </form>
+  <div class="status" id="status" role="status">Loading…</div>
+</div></header>
+
+<main class="band"><div class="wrap" id="out"></div></main>
+
+<footer class="band"><div class="wrap">
+  Data: TABC "Pending Original New Primary and Subordinate License Application(s)" (dataset mxm5-tdpj), Texas Open Data Portal. It only covers new applications that are still Received or In Review, not renewals. Data is current to midnight the night before.
+</div></footer>
+
+<dialog id="dlg"><div class="dh"><h3 id="dTitle"></h3><button type="button" id="dClose">Close</button></div><div class="db" id="dBody"></div></dialog>
+
+<script>
+{
+const API = 'https://data.texas.gov/resource/mxm5-tdpj.json?$limit=50000';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status = t => { $('status').textContent = t || ''; };
+const pretty = k => k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let all = [], cols = {}, seen = new Set(), view = [];
+
+// The dataset's column names aren't guaranteed, so find them by pattern
+function findCol(keys, include, exclude) {
+  for (const re of include) {
+    const k = keys.find(k => re.test(k) && !(exclude && exclude.test(k)));
+    if (k) return k;
+  }
+  return null;
+}
+function detect(rows) {
+  const keys = [...new Set(rows.slice(0, 200).flatMap(r => Object.keys(r)))];
+  const notOwner = /mail|owner|applicant|billing/i;
+  return {
+    id: findCol(keys, [/^application_?id$/i, /application_?(number|no)/i, /^app.*id/i, /^id$/i]),
+    date: findCol(keys, [/submi/i, /received/i, /applic.*date/i, /date/i], /expir|update/i),
+    name: findCol(keys, [/trade/i, /dba/i, /business/i, /location.*name/i, /premise.*name/i, /name/i], /owner|contact/i),
+    owner: findCol(keys, [/owner/i, /applicant/i, /legal.*name/i]),
+    addr: findCol(keys, [/^address$/i, /premise.*addr/i, /location.*addr/i, /address/i], notOwner),
+    city: findCol(keys, [/^city$/i, /premise.*city/i, /location.*city/i, /city/i], notOwner),
+    zip: findCol(keys, [/^zip/i, /premise.*zip/i, /location.*zip/i, /zip/i], notOwner),
+    county: findCol(keys, [/county/i]),
+    type: findCol(keys, [/license_?type/i, /primary.*type/i, /type/i], /status/i),
+    status: findCol(keys, [/status/i])
+  };
+}
+const idOf = r => cols.id && r[cols.id] ? String(r[cols.id]) : JSON.stringify(r);
+const dateOf = r => { const v = cols.date && r[cols.date]; if (!v) return null; const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T12:00:00' : v); return isNaN(d) ? null : d; };
+const fmt = d => d ? d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : '—';
+
+async function load() {
+  status('Loading TABC applications…');
+  try {
+    const r = await fetch(API);
+    if (!r.ok) throw new Error('Data portal returned ' + r.status);
+    all = await r.json();
+    cols = detect(all);
+    status('');
+    apply();
+  } catch (e) { status('Could not reach the Texas data portal (' + e.message + ').'); }
+}
+
+function apply() {
+  const by = $('by').value, q = $('q').value.trim().toUpperCase().replace(/\s+COUNTY$/, '');
+  const area = by + ':' + q;
+  store.set('tabc-apps-area', {by, q: $('q').value});
+  const col = cols[by];
+  if (!col) { $('out').innerHTML = '<p class="empty">This dataset has no ' + esc(by) + ' column. Try a different option.</p>'; return; }
+  view = all.filter(r => {
+    const v = String(r[col] ?? '').toUpperCase().trim();
+    return by === 'zip' ? v.startsWith(q.slice(0, 5)) : v === q || v.replace(/\s+COUNTY$/, '') === q;
+  });
+  view.sort((a, b) => (dateOf(b) || 0) - (dateOf(a) || 0));
+  // "New since last visit" bookkeeping, per area
+  const prev = store.get('tabc-apps-seen:' + area);
+  seen = new Set(prev || view.map(idOf));
+  store.set('tabc-apps-seen:' + area, view.map(idOf));
+  const firstVisit = !prev;
+  render(firstVisit);
+}
+
+function render(firstVisit) {
+  const f = ($('flt') && $('flt').value || '').toUpperCase();
+  const t = $('tf') ? $('tf').value : '';
+  const newCount = view.filter(r => !seen.has(idOf(r))).length;
+  const now = Date.now(), d30 = view.filter(r => { const d = dateOf(r); return d && now - d < 30 * 864e5; }).length;
+  const types = [...new Set(view.map(r => cols.type && r[cols.type]).filter(Boolean))].sort();
+  const rows = view.filter(r => (!t || r[cols.type] === t) && (!f || Object.values(r).join(' ').toUpperCase().includes(f)));
+  const keepF = $('flt') ? $('flt').value : '';
+  $('out').innerHTML =
+    '<div class="stats">' +
+      '<div class="stat hot"><b>' + newCount + '</b><span>New since last visit</span></div>' +
+      '<div class="stat"><b>' + d30 + '</b><span>Filed in last 30 days</span></div>' +
+      '<div class="stat"><b>' + view.length + '</b><span>Pending in total</span></div>' +
+    '</div>' +
+    (firstVisit ? '<p class="empty" style="padding:0 0 14px">First visit for this area. From your next visit on, new filings will be marked.</p>' : '') +
+    '<div class="tools"><input id="flt" placeholder="Filter by name, address, owner…" aria-label="Filter" value="' + esc(keepF) + '">' +
+    (types.length ? '<select id="tf" aria-label="License type"><option value="">All license types</option>' + types.map(x => '<option' + (x === t ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>' : '') +
+    '<button type="button" id="mark">Mark all as seen</button></div>' +
+    '<ol>' + (rows.length ? rows.map((r, i) =>
+      '<li class="row" tabindex="0" data-i="' + view.indexOf(r) + '">' +
+        '<span class="dt">' + esc(fmt(dateOf(r))) + '</span>' +
+        '<span class="nm">' + esc(cols.name ? r[cols.name] : idOf(r)) + (seen.has(idOf(r)) ? '' : '<span class="new">New</span>') + '</span>' +
+        '<span class="meta">' + esc([cols.addr && r[cols.addr], cols.zip && String(r[cols.zip]).slice(0, 5)].filter(Boolean).join(', ')) + (cols.type && r[cols.type] ? ' · ' + esc(r[cols.type]) : '') + '</span>' +
+      '</li>').join('') : '<li class="empty">No pending applications match.</li>') + '</ol>';
+  $('flt').oninput = () => { const p = $('flt').selectionStart; render(false); $('flt').focus(); try { $('flt').setSelectionRange(p, p); } catch (e) {} };
+  if ($('tf')) $('tf').onchange = () => render(false);
+  $('mark').onclick = () => { seen = new Set(view.map(idOf)); render(false); };
+  for (const li of document.querySelectorAll('li.row')) {
+    li.onclick = () => detail(view[+li.dataset.i]);
+    li.onkeydown = e => { if (e.key === 'Enter') li.click(); };
+  }
+}
+
+function detail(r) {
+  $('dTitle').textContent = cols.name ? r[cols.name] : 'Application';
+  $('dBody').innerHTML = '<table>' + Object.entries(r).filter(([k, v]) => v !== '' && typeof v !== 'object').map(([k, v]) => '<tr><td>' + esc(pretty(k)) + '</td><td>' + esc(v) + '</td></tr>').join('') + '</table>';
+  try { $('dlg').showModal(); } catch (e) { $('dlg').setAttribute('open', ''); }
+}
+$('dClose').onclick = () => { try { $('dlg').close(); } catch (e) { $('dlg').removeAttribute('open'); } };
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dClose').click(); });
+
+$('f').addEventListener('submit', e => { e.preventDefault(); if (all.length) apply(); else load(); });
+const saved = store.get('tabc-apps-area');
+if (saved && saved.by) { $('by').value = saved.by; $('q').value = saved.q; }
+load();
+}
+</script>
+</body>
+</html>
