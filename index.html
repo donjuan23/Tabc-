@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#002868">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TABC Sales">
+<title>TABC Sales Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tool for sizing up bars — direct, numeric, quick.
+   IDEA: a bar tab / receipt printed per area.
+   PICTURE: the ranked list itself, with in-row sales bars.
+   COLOUR+TYPE: Texas flag navy, white, one red accent. Schibsted Grotesk.
+   LAYOUT: search band on top, stats + compare + trend, ranked list, venue drawer. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1424);--ink:light-dark(#0d1b2e,#eef2f8);
+  --mute:light-dark(#5a6678,#9aa6b8);--line:light-dark(#e3e7ee,#1f2c42);
+  --navy:#002868;--red:#bf0a30;--card:light-dark(#f4f6fa,#111d33);--bar:light-dark(#c9d5ea,#22375c);--b:light-dark(#0a7c86,#3cc6d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--navy);color:#fff;padding-top:max(clamp(20px,3.5vw,44px),env(safe-area-inset-top))}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.sub{color:#c8d4ea;margin:0 0 20px;max-width:62ch}
+form{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:stretch}
+select,input,button{font:inherit;font-size:16px;border-radius:10px;min-height:46px}
+select,input{border:2px solid transparent;padding:0 12px;background:#fff;color:#0d1b2e}
+input:focus,select:focus,button:focus-visible{outline:3px solid #ffd23f;outline-offset:1px}
+button{border:0;padding:0 18px;font-weight:600;cursor:pointer}
+.go{background:var(--red);color:#fff}
+.loc{background:#ffffff22;color:#fff;border:2px solid #ffffff55}
+.ghost{background:var(--card);color:var(--ink)}
+.status{min-height:24px;margin-top:12px;color:#ffd23f;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.1;white-space:nowrap}
+.stat span{color:var(--mute);font-size:14px}
+h2{font-size:22px;margin:0 0 10px}
+.note{color:var(--mute);font-size:14px;margin:0 0 14px}
+.cmp{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.cmp input{flex:1 1 220px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.ctab{margin:0 0 24px}
+.ctab td:nth-child(2){color:var(--red);font-weight:700}.ctab td:nth-child(3){color:var(--b);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin:-4px 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;height:210px;margin-bottom:28px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-right:auto}
+.tabs button{background:var(--card);color:var(--ink);min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--navy);color:#fff}
+.bar .ghost{min-height:40px}
+.filter{width:100%;max-width:360px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:12px}
+ol{list-style:none;padding:0;margin:0}
+li.row{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:4px 12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+li.row:hover{background:var(--card)}
+.rk{color:var(--mute);font-weight:600;text-align:right}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.ad{color:var(--mute);font-size:14px}
+.amt{font-weight:800;text-align:right;white-space:nowrap}
+.track{grid-column:2/4;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--red)}
+.empty{color:var(--mute);padding:30px 0}
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dh{background:var(--navy);color:#fff;padding:18px 20px;display:flex;gap:12px;justify-content:space-between;align-items:start}
+.dh h3{margin:0;font-size:22px;line-height:1.15}
+.dh p{margin:4px 0 0;color:#c8d4ea;font-size:14px}
+.dh button{background:#ffffff22;color:#fff;min-height:40px}
+.db{padding:16px 20px 22px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none}
+.toast.on{opacity:1}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:700px){form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}form input{grid-column:1/3;order:-1}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .5s ease}.toast{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>TABC Sales Finder</h1>
+  <p class="sub">Monthly alcohol sales reported by Texas bars and restaurants (mixed beverage gross receipts), by ZIP, city, county or venue name.</p>
+  <form id="f">
+    <select id="mode" aria-label="Search by">
+      <option value="zip">ZIP code</option>
+      <option value="city">City</option>
+      <option value="county">County</option>
+      <option value="name">Venue name</option>
+    </select>
+    <input id="q" placeholder="e.g. 78701" autocomplete="off" aria-label="Search">
+    <button class="go" type="submit">Search</button>
+    <button class="loc" type="button" id="near">Use my location</button>
+  </form>
+  <div class="status" id="status" role="status"></div>
+</div></header>
+
+<main class="band"><div class="wrap" id="out">
+  <p class="empty">Search a ZIP code, a city (Austin, Houston, Dallas…), a county (Travis, Harris…) or a venue name. "Use my location" finds your ZIP automatically.</p>
+</div></main>
+
+<footer class="band"><div class="wrap">
+  Data: Texas Comptroller, Mixed Beverage Gross Receipts (dataset naix-2893) on the Texas Open Data Portal, queried live. Figures are self-reported receipts for alcohol (liquor, wine, beer and cover charges) only, not food. The newest month often looks low until every venue has filed, so the app uses the latest month that's mostly complete.
+</div></footer>
+
+<dialog id="dlg"><div class="dh"><div><h3 id="dTitle"></h3><p id="dSub"></p></div><button type="button" id="dClose">Close</button></div><div class="db" id="dBody"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const API = 'https://data.texas.gov/resource/naix-2893.json';
+const DATE = 'obligation_end_date_yyyymmdd';
+const COUNTIES = 'Anderson,Andrews,Angelina,Aransas,Archer,Armstrong,Atascosa,Austin,Bailey,Bandera,Bastrop,Baylor,Bee,Bell,Bexar,Blanco,Borden,Bosque,Bowie,Brazoria,Brazos,Brewster,Briscoe,Brooks,Brown,Burleson,Burnet,Caldwell,Calhoun,Callahan,Cameron,Camp,Carson,Cass,Castro,Chambers,Cherokee,Childress,Clay,Cochran,Coke,Coleman,Collin,Collingsworth,Colorado,Comal,Comanche,Concho,Cooke,Coryell,Cottle,Crane,Crockett,Crosby,Culberson,Dallam,Dallas,Dawson,Deaf Smith,Delta,Denton,DeWitt,Dickens,Dimmit,Donley,Duval,Eastland,Ector,Edwards,Ellis,El Paso,Erath,Falls,Fannin,Fayette,Fisher,Floyd,Foard,Fort Bend,Franklin,Freestone,Frio,Gaines,Galveston,Garza,Gillespie,Glasscock,Goliad,Gonzales,Gray,Grayson,Gregg,Grimes,Guadalupe,Hale,Hall,Hamilton,Hansford,Hardeman,Hardin,Harris,Harrison,Hartley,Haskell,Hays,Hemphill,Henderson,Hidalgo,Hill,Hockley,Hood,Hopkins,Houston,Howard,Hudspeth,Hunt,Hutchinson,Irion,Jack,Jackson,Jasper,Jeff Davis,Jefferson,Jim Hogg,Jim Wells,Johnson,Jones,Karnes,Kaufman,Kendall,Kenedy,Kent,Kerr,Kimble,King,Kinney,Kleberg,Knox,Lamar,Lamb,Lampasas,La Salle,Lavaca,Lee,Leon,Liberty,Limestone,Lipscomb,Live Oak,Llano,Loving,Lubbock,Lynn,McCulloch,McLennan,McMullen,Madison,Marion,Martin,Mason,Matagorda,Maverick,Medina,Menard,Midland,Milam,Mills,Mitchell,Montague,Montgomery,Moore,Morris,Motley,Nacogdoches,Navarro,Newton,Nolan,Nueces,Ochiltree,Oldham,Orange,Palo Pinto,Panola,Parker,Parmer,Pecos,Polk,Potter,Presidio,Rains,Randall,Reagan,Real,Red River,Reeves,Refugio,Roberts,Robertson,Rockwall,Runnels,Rusk,Sabine,San Augustine,San Jacinto,San Patricio,San Saba,Schleicher,Scurry,Shackelford,Shelby,Sherman,Smith,Somervell,Starr,Stephens,Sterling,Stonewall,Sutton,Swisher,Tarrant,Taylor,Terrell,Terry,Throckmorton,Titus,Tom Green,Travis,Trinity,Tyler,Upshur,Upton,Uvalde,Val Verde,Van Zandt,Victoria,Walker,Waller,Ward,Washington,Webb,Wharton,Wheeler,Wichita,Wilbarger,Willacy,Williamson,Wilson,Winkler,Wise,Wood,Yoakum,Young,Zapata,Zavala'.split(',');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lit = s => "'" + String(s).replace(/'/g, "''") + "'";
+const money = n => '$' + Math.round(+n || 0).toLocaleString('en-US');
+const short = n => { n = +n || 0; return n >= 1e9 ? '$' + (n/1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n/1e6).toFixed(1) + 'M' : n >= 1e3 ? '$' + Math.round(n/1e3) + 'K' : '$' + Math.round(n); };
+const key = d => String(d).slice(0, 7);
+const keyBack = (k, n) => { const [y, m] = k.split('-').map(Number); const t = new Date(y, m - 1 - n, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); };
+const monthName = d => { const [y, m] = key(d).split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('en-US', {month: 'short', year: 'numeric'}); };
+const pct = v => v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+const status = t => { $('status').textContent = t || ''; };
+const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); };
+const MODE_WORD = {zip: 'ZIP code', city: 'city', county: 'county', name: 'venue name'};
+
+let state = {view: 'month', filter: ''};
+
+async function soql(params) {
+  const u = new URL(API);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  const r = await fetch(u);
+  if (!r.ok) throw new Error('Data portal returned ' + r.status);
+  return r.json();
+}
+
+// Possible WHERE clauses, tried in order (county is stored as a Comptroller code, so try a few forms)
+function wheres(mode, q) {
+  const v = q.trim().toUpperCase();
+  if (mode === 'zip') return ['starts_with(location_zip, ' + lit(v.slice(0, 5)) + ')'];
+  if (mode === 'city') return ['upper(location_city) = ' + lit(v)];
+  if (mode === 'county') {
+    const name = v.replace(/\s+COUNTY$/, '');
+    const i = COUNTIES.findIndex(c => c.toUpperCase() === name);
+    if (i < 0) return [];
+    const c = i + 1;
+    return ['location_county in (' + [String(c), String(c).padStart(3, '0'), name].map(lit).join(', ') + ')', 'location_county = ' + c];
+  }
+  return ['upper(location_name) like ' + lit('%' + v + '%')];
+}
+
+function label(mode, q) {
+  const t = q.trim();
+  const title = s => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  if (mode === 'zip') return 'ZIP ' + t.slice(0, 5);
+  if (mode === 'county') return title(t.replace(/\s+county$/i, '')) + ' County';
+  if (mode === 'city') return title(t);
+  return '“' + t + '”';
+}
+
+async function monthlyFor(mode, q) {
+  const list = wheres(mode, q);
+  if (!list.length) return {where: null, monthly: [], bad: true};
+  let err = null, ok = false;
+  for (const w of list) {
+    try {
+      const m = await soql({$select: DATE + ' as d, sum(total_receipts) as t, count(*) as n', $where: w, $group: DATE, $order: DATE + ' DESC', $limit: 40});
+      ok = true;
+      if (m.length) return {where: w, monthly: m};
+    } catch (e) { err = e; }
+  }
+  if (!ok && err) throw err;
+  return {where: null, monthly: []};
+}
+
+// Summary for an area at a given month
+function summarize(monthly, k) {
+  const by = {}; for (const r of monthly) by[key(r.d)] = r;
+  const cur = by[k], prev = by[keyBack(k, 12)];
+  let y12 = 0; for (let i = 0; i < 12; i++) { const r = by[keyBack(k, i)]; if (r) y12 += +r.t || 0; }
+  const t = cur ? +cur.t : 0;
+  return {t, n: cur ? +cur.n : 0, yoy: prev && +prev.t ? (t / +prev.t - 1) * 100 : null, y12, by};
+}
+
+async function search(mode, q) {
+  if (!q.trim()) { status('Type something to search.'); return; }
+  status('Loading monthly totals…');
+  try {
+    const res = await monthlyFor(mode, q);
+    if (res.bad) { status('“' + q + '” isn\'t a Texas county name — check the spelling.'); return; }
+    if (!res.monthly.length) { status(''); $('out').innerHTML = '<p class="empty">No venues found for “' + esc(q) + '”. Check the spelling, or try a ZIP code.</p>'; return; }
+    const monthly = res.monthly, where = res.where;
+    // Latest "complete" month: newest with at least 85% of the venues the prior month had
+    let i = 0;
+    while (i < monthly.length - 1 && i < 3 && +monthly[i].n < 0.85 * +monthly[i + 1].n) i++;
+    const latest = monthly[i].d, newest = monthly[0].d;
+    const from12 = keyBack(key(latest), 11) + '-01T00:00:00';
+    status('Loading venues…');
+    const [month, year] = await Promise.all([
+      soql({$select: 'tabc_permit_number, location_name, location_address, location_city, location_zip, total_receipts', $where: where + ' AND ' + DATE + ' = ' + lit(latest), $order: 'total_receipts DESC', $limit: 3000}),
+      soql({$select: 'tabc_permit_number, location_name, location_address, location_city, location_zip, sum(total_receipts) as total_receipts, count(*) as n', $where: where + ' AND ' + DATE + ' >= ' + lit(from12) + ' AND ' + DATE + ' <= ' + lit(latest), $group: 'tabc_permit_number, location_name, location_address, location_city, location_zip', $order: 'total_receipts DESC', $limit: 3000})
+    ]);
+    state = {mode, q, where, monthly: monthly.slice(i).reverse(), latest, newest, month, year, view: state.view || 'month', filter: '', cmp: null};
+    status('');
+    render();
+  } catch (e) {
+    status('Could not reach the Texas data portal (' + e.message + '). Check your internet connection and try again.');
+  }
+}
+
+async function compare(q) {
+  if (!q.trim()) return;
+  status('Loading comparison…');
+  try {
+    const res = await monthlyFor(state.mode, q);
+    if (res.bad || !res.monthly.length) { status('No data found for “' + q + '” to compare.'); return; }
+    state.cmp = {q, label: label(state.mode, q), monthly: res.monthly.slice().reverse()};
+    status('');
+    render();
+  } catch (e) { status('Comparison failed (' + e.message + ').'); }
+}
+
+function render() {
+  const s = state, k = key(s.latest);
+  const A = summarize(s.monthly, k), aName = label(s.mode, s.q);
+  const partial = s.newest !== s.latest ? ' ' + monthName(s.newest) + ' is still coming in, so it is skipped.' : '';
+  let cmpHtml = '';
+  if (s.cmp) {
+    const B = summarize(s.cmp.monthly, k);
+    const row = (l, a, b) => '<tr><td>' + l + '</td><td>' + a + '</td><td>' + b + '</td></tr>';
+    cmpHtml = '<div class="scroll ctab"><table><thead><tr><th></th><th>' + esc(aName) + '</th><th>' + esc(s.cmp.label) + '</th></tr></thead><tbody>' +
+      row('Sales, ' + esc(monthName(s.latest)), money(A.t), money(B.t)) +
+      row('vs. same month last year', pct(A.yoy), pct(B.yoy)) +
+      row('Venues reporting', A.n.toLocaleString(), B.n.toLocaleString()) +
+      row('Last 12 months', money(A.y12), money(B.y12)) +
+      row('Average per venue', A.n ? money(A.t / A.n) : '—', B.n ? money(B.t / B.n) : '—') +
+      '</tbody></table></div>';
+  }
+  $('out').innerHTML =
+    '<h2>' + esc(aName) + ' — ' + esc(monthName(s.latest)) + '</h2>' +
+    '<p class="note">Latest mostly complete month.' + esc(partial) + '</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + short(A.t) + '</b><span>Sales, ' + esc(monthName(s.latest)) + '</span></div>' +
+      '<div class="stat"><b>' + pct(A.yoy) + '</b><span>vs. same month last year</span></div>' +
+      '<div class="stat"><b>' + s.month.length.toLocaleString() + '</b><span>Venues reporting</span></div>' +
+      '<div class="stat"><b>' + short(A.y12) + '</b><span>Last 12 months</span></div>' +
+    '</div>' +
+    '<form class="cmp" id="cf"><input id="cq" placeholder="Compare with another ' + MODE_WORD[s.mode] + '…" aria-label="Compare with" value="' + esc(s.cmp ? s.cmp.q : '') + '" autocomplete="off"><button class="go" type="submit">Compare</button>' + (s.cmp ? '<button class="ghost" type="button" id="cx">Clear</button>' : '') + '</form>' +
+    cmpHtml +
+    '<h2>Monthly sales</h2>' +
+    (s.cmp ? '<div class="legend"><span><i style="background:var(--red)"></i>' + esc(aName) + '</span><span><i style="background:var(--b)"></i>' + esc(s.cmp.label) + '</span></div>' : '') +
+    '<div class="fig"><svg id="chart" role="img" aria-label="Monthly sales trend"></svg></div>' +
+    '<h2>Venues</h2>' +
+    '<div class="bar"><div class="tabs"><button type="button" data-v="month" aria-pressed="' + (s.view === 'month') + '">' + esc(monthName(s.latest)) + '</button><button type="button" data-v="year" aria-pressed="' + (s.view === 'year') + '">Last 12 months</button></div>' +
+    '<button type="button" class="ghost" id="copy">Copy list</button><button type="button" class="ghost" id="csv">Download CSV</button></div>' +
+    '<input class="filter" id="flt" placeholder="Filter these venues…" aria-label="Filter venues" value="' + esc(s.filter) + '">' +
+    '<ol id="list"></ol>';
+  renderList();
+  drawChart();
+  for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { state.view = b.dataset.v; render(); };
+  $('flt').oninput = e => { state.filter = e.target.value; renderList(); };
+  $('cf').onsubmit = e => { e.preventDefault(); compare($('cq').value); };
+  if ($('cx')) $('cx').onclick = () => { state.cmp = null; render(); };
+  $('copy').onclick = copyList;
+  $('csv').onclick = downloadCsv;
+}
+
+function visibleRows() {
+  const list = state.view === 'month' ? state.month : state.year;
+  const f = state.filter.trim().toUpperCase();
+  return {list, rows: list.map((r, i) => ({r, i})).filter(({r}) => !f || ((r.location_name || '') + ' ' + (r.location_address || '')).toUpperCase().includes(f))};
+}
+
+function renderList() {
+  const {list, rows} = visibleRows();
+  const max = +(list[0] && list[0].total_receipts) || 1;
+  $('list').innerHTML = rows.length ? rows.slice(0, 300).map(({r, i}) =>
+    '<li class="row" tabindex="0" data-p="' + esc(r.tabc_permit_number) + '" data-n="' + esc(r.location_name) + '" data-a="' + esc((r.location_address || '') + ', ' + (r.location_city || '') + ' ' + (r.location_zip || '')) + '">' +
+      '<span class="rk">' + (i + 1) + '</span>' +
+      '<span><span class="nm">' + esc(r.location_name) + '</span><br><span class="ad">' + esc(r.location_address) + ', ' + esc(r.location_city) + '</span></span>' +
+      '<span class="amt">' + money(r.total_receipts) + '</span>' +
+      '<span class="track"><i style="width:' + Math.max(0.5, (+r.total_receipts / max) * 100).toFixed(1) + '%"></i></span>' +
+    '</li>').join('') + (rows.length > 300 ? '<li class="empty">Showing the top 300 of ' + rows.length.toLocaleString() + ' — filter to narrow down. Copy and CSV include all of them.</li>' : '')
+    : '<li class="empty">No venues match that filter.</li>';
+  for (const li of document.querySelectorAll('li.row')) {
+    li.onclick = () => venue(li.dataset.p, li.dataset.n, li.dataset.a);
+    li.onkeydown = e => { if (e.key === 'Enter') li.click(); };
+  }
+}
+
+function tableRows() {
+  const per = state.view === 'month' ? 'Sales ' + monthName(state.latest) : 'Sales last 12 months';
+  const head = ['Rank', 'Venue', 'Address', 'City', 'ZIP', 'TABC permit', per];
+  return [head].concat(visibleRows().rows.map(({r, i}) => [i + 1, r.location_name, r.location_address, r.location_city, String(r.location_zip || '').slice(0, 5), r.tabc_permit_number, Math.round(+r.total_receipts || 0)]));
+}
+
+async function copyList() {
+  const text = tableRows().map(r => r.map(c => String(c ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+    ta.remove();
+    if (!ok) { toast('Copy was blocked — try Download CSV instead.'); return; }
+  }
+  toast('Copied — paste it straight into Excel or Sheets.');
+}
+
+function downloadCsv() {
+  const csv = tableRows().map(r => r.map(c => { const v = String(c ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\n');
+  const name = ('TABC ' + label(state.mode, state.q) + ' ' + (state.view === 'month' ? key(state.latest) : '12mo')).replace(/[^\w\- ]+/g, '').trim() + '.csv';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function drawChart() {
+  const s = $('chart'); if (!s) return;
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight, data = state.monthly.slice(-24);
+    if (!W || !data.length) return;
+    const cb = {}; if (state.cmp) for (const r of state.cmp.monthly) cb[key(r.d)] = +r.t;
+    const pad = {l: W < 520 ? 44 : 60, r: 8, t: 10, b: 24};
+    const max = Math.max(...data.map(d => Math.max(+d.t, cb[key(d.d)] || 0))) * 1.08 || 1;
+    const bw = (W - pad.l - pad.r) / data.length;
+    const y = v => H - pad.b - (v / max) * (H - pad.t - pad.b);
+    let out = '';
+    for (const g of [0, 0.5, 1]) { const v = max * g; out += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="' + (pad.l - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="12" fill="var(--mute)">' + short(v) + '</text>'; }
+    const step = W < 520 ? 6 : 3, pts = [];
+    data.forEach((d, i) => {
+      const x = pad.l + i * bw + bw * 0.15, last = i === data.length - 1;
+      out += '<rect x="' + x + '" y="' + y(+d.t) + '" width="' + (bw * 0.7) + '" height="' + (H - pad.b - y(+d.t)) + '" rx="2" fill="' + (last ? 'var(--red)' : 'var(--bar)') + '"><title>' + esc(monthName(d.d)) + ': ' + money(d.t) + '</title></rect>';
+      if ((data.length - 1 - i) % step === 0) out += '<text x="' + (x + bw * 0.35) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="var(--mute)">' + esc(monthName(d.d)) + '</text>';
+      const b = cb[key(d.d)]; if (b != null) pts.push([x + bw * 0.35, y(b), d.d, b]);
+    });
+    if (pts.length) {
+      out += '<polyline fill="none" stroke="var(--b)" stroke-width="2.5" stroke-linejoin="round" points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '"/>';
+      out += pts.map(p => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5" fill="var(--b)"><title>' + esc(state.cmp.label) + ', ' + esc(monthName(p[2])) + ': ' + money(p[3]) + '</title></circle>').join('');
+    }
+    s.innerHTML = out;
+  };
+  if (window._ro) window._ro.disconnect();
+  window._ro = new ResizeObserver(draw); window._ro.observe(s);
+}
+
+async function venue(permit, name, addr) {
+  $('dTitle').textContent = name; $('dSub').textContent = addr + ' · Permit ' + permit;
+  $('dBody').innerHTML = '<p class="note">Loading history…</p>';
+  try { $('dlg').showModal(); } catch (e) { $('dlg').setAttribute('open', ''); }
+  try {
+    const rows = await soql({$select: DATE + ', total_receipts, liquor_receipts, wine_receipts, beer_receipts, cover_charge_receipts', $where: 'tabc_permit_number = ' + lit(permit), $order: DATE + ' DESC', $limit: 36});
+    const last12 = rows.slice(0, 12).reduce((a, r) => a + (+r.total_receipts || 0), 0);
+    $('dBody').innerHTML = '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
+      '<div class="stat"><b>' + short(last12) + '</b><span>Last 12 reports</span></div>' +
+      '<div class="stat"><b>' + short(last12 / Math.max(1, Math.min(12, rows.length))) + '</b><span>Average per month</span></div></div>' +
+      '<div class="scroll"><table><thead><tr><th>Month</th><th>Total</th><th>Liquor</th><th>Wine</th><th>Beer</th><th>Cover</th></tr></thead><tbody>' +
+      rows.map(r => '<tr><td>' + esc(monthName(r[DATE])) + '</td><td><b>' + money(r.total_receipts) + '</b></td><td>' + money(r.liquor_receipts) + '</td><td>' + money(r.wine_receipts) + '</td><td>' + money(r.beer_receipts) + '</td><td>' + money(r.cover_charge_receipts) + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  } catch (e) { $('dBody').innerHTML = '<p class="note">Could not load history: ' + esc(e.message) + '</p>'; }
+}
+
+$('dClose').onclick = () => { try { $('dlg').close(); } catch (e) { $('dlg').removeAttribute('open'); } };
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dClose').click(); });
+
+const ph = {zip: 'e.g. 78701', city: 'e.g. Austin', county: 'e.g. Travis', name: 'e.g. Pinthouse'};
+$('mode').onchange = () => { $('q').placeholder = ph[$('mode').value]; try { localStorage.setItem('tabc-mode', $('mode').value); } catch (e) {} };
+$('f').addEventListener('submit', e => { e.preventDefault(); try { localStorage.setItem('tabc-q', $('q').value); } catch (e2) {} search($('mode').value, $('q').value); });
+
+$('near').onclick = () => {
+  if (!navigator.geolocation) { status('Location isn\'t available in this browser — type a ZIP instead.'); return; }
+  status('Finding your location…');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    try {
+      const u = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude;
+      const j = await (await fetch(u, {headers: {'Accept-Language': 'en'}})).json();
+      const zip = (j.address && j.address.postcode || '').slice(0, 5);
+      if (!/^\d{5}$/.test(zip)) throw new Error('no ZIP');
+      if (j.address.state && j.address.state !== 'Texas') status('You appear to be outside Texas — showing ZIP ' + zip + ' anyway.');
+      $('mode').value = 'zip'; $('q').placeholder = ph.zip; $('q').value = zip; search('zip', zip);
+    } catch (e) { status('Couldn\'t work out your ZIP code — type it in instead.'); }
+  }, () => status('Location permission was declined — type a ZIP or city instead.'), {timeout: 10000});
+};
+
+try {
+  const m = localStorage.getItem('tabc-mode'), q = localStorage.getItem('tabc-q');
+  if (m && ph[m]) { $('mode').value = m; $('q').placeholder = ph[m]; }
+  if (q) $('q').value = q;
+} catch (e) {}
+}
+</script>
+</body>
+</html>
